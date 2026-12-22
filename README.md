@@ -98,11 +98,11 @@ builds need the offsets updated.
 - The tools are deliberately small and do one thing. There is no framework and no plugin
   system.
 
-## Legal
+## Credits
 
-Apple firmware and the images built from it stay Apple's. These tools only manipulate
-files you supply.
+APFS structures were mapped with blacktop's go-apfs and ipsw (MIT). Capstone (BSD-3)
+handles disassembly. The images these tools produce remain Apple's.
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md).
+MIT. See [`LICENSE`](LICENSE).
