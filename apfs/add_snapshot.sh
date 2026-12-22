@@ -14,7 +14,7 @@
 #
 set -euo pipefail
 IMG="${1:-/tmp/container.img}"
-NAME="${2:-com.apple.os.update-ipswlab}"
+NAME="${2:-com.apple.os.update-eidolon}"
 
 if [ "$(id -u)" != "0" ]; then
   echo "!! must run as root:  sudo bash apfs/add_snapshot.sh" >&2
