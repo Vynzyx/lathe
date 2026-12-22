@@ -2,7 +2,7 @@
 # Provision containermanagerd's container store into the /var disk (var.raw, served as md1
 # and mounted by the guest at /private/var). Its store is MISSING on the empty var.raw, so
 # containermanagerd SIGABRT crash-loops -> backboardd/SpringBoard/~26 daemons hang waiting
-# for its XPC replies (the "container deadlock" master-key blocker). Creating the store dirs
+# for its XPC replies. Creating the store dirs
 # with correct ownership lets containermanagerd init instead of crashing.
 #
 # Requires root (mount RW + chown). Run inside a sudo window:  ./apfs/provision_var.sh
@@ -18,7 +18,6 @@ mkdir -p "$MNT"
 # mount the HFS+ volume (whole-device, no slice, since it's a bare volume)
 sudo mount -t hfs -o rw,owners "$DEV" "$MNT" 2>/dev/null || sudo mount -t hfs -o rw,owners "${DEV}s1" "$MNT"
 echo "mounted at $MNT ; volume name: $(basename "$(ls -d "$MNT" 2>/dev/null)")"
-echo "GUARD: refuse to touch anything that isn't our var image"
 if [ ! -d "$MNT" ]; then echo "mount failed"; exit 1; fi
 
 echo "== current top-level =="

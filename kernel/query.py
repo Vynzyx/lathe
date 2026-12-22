@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-from _common import kc_path
+"""Query the index built by buildidx.py: callers and references of an address."""
 import struct, pickle, sys
+from _common import kc_path, index_path
 
 KC = kc_path()
-from _common import index_path
 IDX = index_path()
 data = open(KC, "rb").read()
 idx = pickle.load(open(IDX, "rb"))

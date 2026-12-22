@@ -1,21 +1,18 @@
 #!/usr/bin/env python3
-from _common import kc_path
-"""kext RE tooling for the ipswlab kernelcache.
+"""Search the code in a decrypted kernelcache, including prelinked kexts.
 
-The stock kctool xref relies on capstone linear disassembly, which desyncs on
-data-in-code (pervasive in prelinked kexts) and silently misses references. This
-tool decodes ADRP/ADD/LDR *manually* at every 4-byte-aligned word, so it finds
-string/data references regardless of alignment — the thing that was blocking the
-AppleMobileADBE0 / IOMobileFramebuffer display-timing-info RE.
+ADRP/ADD/LDR are decoded by hand at every 4-byte word, so data mixed into code does not
+throw the scan off the way linear disassembly does.
 
 Usage:
-  kextre.py xref <hexaddr>          # find code that forms a pointer to <addr>
-  kextre.py str <substring>         # find strings + their VAs
-  kextre.py dis <hexaddr> [n]       # disassemble n insns at VA
-  kextre.py func <hexaddr>          # disassemble the function containing VA
-  kextre.py kexts                   # list prelinked kexts + load addrs
+  kextre.py xref <hexaddr>       code that forms a pointer to an address
+  kextre.py str <substring>      strings and their addresses
+  kextre.py dis <hexaddr> [n]    disassemble n instructions
+  kextre.py func <hexaddr>       disassemble the function containing an address
+  kextre.py segs                 list segments
 """
 import struct, sys, bisect
+from _common import kc_path
 from capstone import Cs, CS_ARCH_ARM64, CS_MODE_ARM
 
 KC = kc_path()

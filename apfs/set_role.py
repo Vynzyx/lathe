@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# set_apfs_role.py — set the APFS volume role on every volume-superblock (APSB)
+# set_role.py: set the APFS volume role on every volume-superblock (APSB)
 # copy in a bare container image, recomputing each Fletcher-64 checksum.
 # Lets us give a ditto'd container the System role with NO root / entitlement /
 # authenticated-root (which diskutil changeVolumeRole and fs ops all require).
-#   usage: set_apfs_role.py <container.img> <volname-prefix> [role_int=1]
+#   usage: set_role.py <container.img> <volname-prefix> [role_int=1]
 import struct, sys
 p, pref = sys.argv[1], sys.argv[2].encode()
 role = int(sys.argv[3]) if len(sys.argv) > 3 else 1   # APFS_VOL_ROLE_SYSTEM=1

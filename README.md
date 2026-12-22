@@ -1,10 +1,15 @@
-# LATHE
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/banner-dark-still.svg">
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="assets/banner-light-still.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.svg">
+  <img src="assets/banner-light.svg" width="100%" alt="Lathe">
+</picture>
 
 Tools for shaping iOS firmware images into something a hypervisor can boot, plus a small
 kernelcache workbench for the offsets those images need.
 
-Built for [EIDOLON](https://github.com/Vynzyx/eidolon) and released separately because the
-container work is useful on its own. Nothing here contains Apple firmware.
+Built for [EIDOLON](https://github.com/Vynzyx/eidolon). Nothing here contains Apple firmware.
 
 ## Tools
 
@@ -15,10 +20,9 @@ container work is useful on its own. Nothing here contains Apple firmware.
 | `apfs/build_container.sh` | build a bootable APFS container from a rootfs, with launchd and dyld decompressed |
 | `apfs/add_snapshot.sh` | add and tag the boot snapshot the kernel looks for, through `apfs_systemsnapshot` |
 | `apfs/set_role.py` | write an APFS volume role on every superblock copy and fix the Fletcher-64 checksums |
-| `apfs/mksnap.py` | thin wrapper around `fs_snapshot_create` |
 | `apfs/provision_var.sh` | create containermanagerd's store on a `/var` image |
 
-`set_role.py` is the interesting one: `diskutil changeVolumeRole` needs root and an
+`set_role.py` avoids a restriction: `diskutil changeVolumeRole` needs root and an
 authenticated root, while the superblock role byte does not. It rewrites every APSB copy
 with a correct checksum.
 
@@ -42,7 +46,6 @@ commands. Used to load a shim into SpringBoard. Re-sign afterwards.
 | `kernel/query.py` | query that index |
 | `kernel/kextre.py` | ADRP/ADD/LDR scanner that survives data-in-code |
 | `kernel/kxref.py` | xref scanner with per-register ADRP tracking |
-| `kernel/blscan.py` | scan for `bl` sites targeting a VA |
 | `kernel/cmre.py` | helpers for an extracted arm64e `containermanagerd` |
 | `kernel/dscre.py` | minimal reader for a split dyld shared cache |
 
@@ -88,15 +91,13 @@ the mount idles and launchd never runs.
 ./kernel/kctool.py dis 0xfffffff007148000 40
 ```
 
-The segment map in `kctool.py` and `blscan.py` is for the 19H422 kernelcache. Other
+The segment map in `kxref.py` is for the 19H422 kernelcache. Other
 builds need the offsets updated.
 
 ## Notes
 
 - `set_role.py` and `add_snapshot.sh` write to the images. Keep a copy.
 - `provision_var.sh` needs root because it mounts read-write and changes ownership.
-- The tools are deliberately small and do one thing. There is no framework and no plugin
-  system.
 
 ## Credits
 

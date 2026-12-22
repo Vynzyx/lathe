@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-from _common import kc_path
 """Build a call/branch/adr index over the kernel text segments (one pass, cached)."""
-import struct, pickle, sys, os
+import struct, pickle
+from _common import kc_path, index_path
 
 KC = kc_path()
-from _common import index_path
 IDX = index_path()
 
 data = open(KC, "rb").read()
@@ -19,7 +18,7 @@ for _ in range(ncmds):
         SEGS.append((segname, vmaddr, vmsize, fileoff, filesize))
     o += cmdsize
 
-TEXT = ("__TEXT", "__TEXT_EXEC")
+TEXT = ("__TEXT", "__TEXT_EXEC", "__PLK_TEXT_EXEC")
 
 def build():
     branches = []   # (pc, target, kind) for bl/b

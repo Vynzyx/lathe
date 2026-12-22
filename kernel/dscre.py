@@ -24,10 +24,7 @@ class Cache:
                 self.maps.append((fi, address, size, fileOffset))
         # images live in the main cache header
         b = self.blobs[0]
-        # dyld_cache_header: imagesOffset/Count are at specific fields; use
-        # imagesOffsetOld? For iOS15 use imagesOffset (0x1c0?) Let's parse via known layout.
-        # Fields: magic[16], mappingOffset(16),mappingCount(20),imagesOffsetOld(24),
-        # imagesCountOld(28)... newer: imagesOffset@0x1c0, imagesCount@0x1c4? Try both.
+        # iOS 15 keeps the image list at 0x1c0; older caches use offset 24.
         self.images = []
         for (io, ic) in [(struct.unpack_from("<I",b,0x1c0)[0], struct.unpack_from("<I",b,0x1c4)[0]),
                          (struct.unpack_from("<I",b,24)[0], struct.unpack_from("<I",b,28)[0])]:
@@ -56,33 +53,6 @@ class Cache:
         return [(a,p) for a,p in self.images if substr in p]
 
 md = Cs(CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN); md.detail=True
-
-def read_export_trie(b, off, end, prefix, out):
-    # standard dyld export trie walk
-    if off>=end: return
-    termSize = b[off]; p=off+1
-    if termSize:
-        # skip flags+offset (uleb) — read symbol offset
-        flags,p2 = uleb(b,p)
-        addr,p3 = uleb(b,p2)
-        out[prefix]=addr
-    child_p = off+1+termSize
-    nchild = b[child_p]; child_p+=1
-    for _ in range(nchild):
-        e = b.find(b"\x00", child_p)
-        s = b[child_p:e].decode()
-        nodeoff,child_p2 = uleb(b, e+1)
-        read_export_trie(b, off - (off-... ) if False else 0, 0, 0, out) if False else None
-        read_export_trie(b, TRIE_BASE+nodeoff, end, prefix+s, out)
-        child_p = child_p2
-
-def uleb(b,p):
-    r=0;s=0
-    while True:
-        x=b[p];p+=1;r|=(x&0x7f)<<s
-        if not (x&0x80):break
-        s+=7
-    return r,p
 
 if __name__=="__main__":
     c=Cache()

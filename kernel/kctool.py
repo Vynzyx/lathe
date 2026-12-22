@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+"""Symbol lookup, disassembly and reads over a decrypted kernelcache."""
 from _common import kc_path
 import struct, sys, bisect
 from capstone import Cs, CS_ARCH_ARM64, CS_MODE_ARM
@@ -61,68 +62,16 @@ def dis(va0, n):
         print("unmapped", hex(va0)); return
     code = data[o2:o2+n*4]
     for insn in md.disasm(code, va0):
-        s = insn.mnemonic
         ann = ""
-        for op in insn.operands:
-            if op.type == 2:  # ARM64_OP_IMM
-                continue
-            if op.type == 1:  # reg
-                continue
-            if op.type == 3 and insn.mnemonic.startswith("adr"):
-                ann = f"  ; -> 0x{op.imm:x} ({sym(op.imm)})"
-        # branch targets
-        if insn.mnemonic in ("bl", "b") or insn.mnemonic.startswith("b."):
-            imm = insn.operands[0].imm
-            t = insn.address + imm
-            if insn.mnemonic in ("bl", "b"):
-                ann = f"  ; -> 0x{t:x} {sym(t)}"
-            else:
-                ann = f"  ; -> 0x{t:x}"
+        # capstone reports arm64 branch and ADR targets as absolute addresses
+        if insn.mnemonic in ("bl", "b", "adr", "adrp") or insn.mnemonic.startswith("b."):
+            t = insn.operands[-1].imm
+            ann = f"  ; -> 0x{t:x} {sym(t)}"
         print(f"0x{insn.address:x}: {insn.bytes.hex():8s}  {insn.mnemonic} {insn.op_str}{ann}")
-
-def xrefs(target, seg_names=("__TEXT_EXEC", "__TEXT", "__PRELINK_TEXT", "__PLK_TEXT_EXEC")):
-    out = []
-    for n, vma, vms, fo, fs in SEGS:
-        if n not in seg_names:
-            continue
-        code = data[fo:fo+fs]
-        for insn in md.disasm(code, vma):
-            if insn.mnemonic == "adrp":
-                rd = insn.reg_name(insn.operands[0].reg)
-                imm = insn.operands[1].imm
-                page = (insn.address & ~0xfff) + imm
-                for insn2 in md.disasm(code[max(0,insn.address-vma):fo+fs-fo+0], insn.address+4):
-                    pass
-            # simpler: disasm again with a small window
-    for n, vma, vms, fo, fs in SEGS:
-        if n not in seg_names:
-            continue
-        code = data[fo:fo+fs]
-        insns = list(md.disasm(code, vma))
-        for idx, insn in enumerate(insns):
-            if insn.mnemonic == "adrp":
-                rd = insn.reg_name(insn.operands[0].reg)
-                page = (insn.address & ~0xfff) + insn.operands[1].imm
-                for j in range(idx+1, min(idx+6, len(insns))):
-                    w2 = insns[j]
-                    if w2.mnemonic == "add" and len(w2.operands) >= 3 and w2.reg_name(w2.operands[1].reg) == rd and w2.operands[2].type == 2:
-                        v = page + w2.operands[2].imm
-                        if v == target:
-                            out.append((insn.address, "adrp+add"))
-                            break
-                    if w2.mnemonic == "ldr" and len(w2.operands) >= 3 and w2.reg_name(w2.operands[1].reg) == rd:
-                        v = page + w2.operands[2].mem.disp
-                        if v == target:
-                            out.append((insn.address, "adrp+ldr"))
-                            break
-            elif insn.mnemonic == "adr" and len(insn.operands) >= 2:
-                if insn.operands[1].imm == target:
-                    out.append((insn.address, "adr"))
-    return out
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        sys.exit("usage: kctool.py sym <va> | xref <va> | rd <va> [bytes]")
+        sys.exit("usage: kctool.py segs | sym <va>... | dis <va> [count] | rd <va> [hexbytes]")
     cmd = sys.argv[1]
     if cmd == "segs":
         for s in SEGS:
@@ -135,10 +84,6 @@ if __name__ == "__main__":
         for a in sys.argv[2:]:
             va = int(a, 16)
             print(f"0x{va:x} = {sym(va)}")
-    elif cmd == "xref":
-        t = int(sys.argv[2], 16)
-        for pc, kind in xrefs(t):
-            print(f"0x{pc:x} {kind}  ({sym(pc)})")
     elif cmd == "rd":
         va = int(sys.argv[2], 16)
         n = int(sys.argv[3], 16) if len(sys.argv) > 3 else 0x40

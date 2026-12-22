@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-patch_dyld_cache.py — force iOS dyld to ACCEPT the dyld shared cache.
+patch_dyld_cache.py: force iOS dyld to accept the dyld shared cache.
 
-THE BLOCKER (full-OS boot, 2026-09-03): booting the real iOS system volume,
+The problem: booting the real iOS system volume,
 dyld maps the production dyld_shared_cache_arm64, then calls
     fcntl(fd, F_ADDFILESIGS_RETURN, &fsignatures)
 to register the cache's code signature with the kernel. In this hardware-less
@@ -11,7 +11,7 @@ VMM that fcntl returns -1, so dyld reports reason string 0x4d88c
 falls back to per-file dylib loading — but libSystem.B.dylib exists ONLY in the
 cache, so:  "Library not loaded: /usr/lib/libSystem.B.dylib" -> initproc fails.
 
-THE FIX: the cache-map routine's post-fcntl logic (dyld __TEXT file offsets):
+The fix: the cache-map routine's post-fcntl logic (dyld __TEXT file offsets):
     0x29710  cmn  w0, #1
     0x29714  b.eq 0x29734          ; fcntl == -1  -> reject "registration failed" (0x4d88c)
     0x29718  ldr  x8,[sp,#0xa0]    ; fs_file_start (kernel-filled on success)
@@ -29,7 +29,7 @@ After patching, re-sign adhoc so the kernel loads it (cs_enforcement is off, but
 dyld still needs a valid CodeDirectory with correct page hashes):
     codesign --remove-signature <out> ; codesign --force --sign - <out>
 Then place <out> as /usr/lib/dyld in the booted rootfs container (must also be an
-UNCOMPRESSED file — see docs/dyld-cache-patch.md for the container-staging steps).
+uncompressed file; apfs/build_container.sh stages it that way).
 
 Offsets are for the iPhone8,4 / iOS 15.8.8 (19H422) dyld (658480 bytes, arm64).
 Verify with --check before trusting; if dyld differs, re-derive from the F_ADDFILESIGS

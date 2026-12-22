@@ -1,5 +1,5 @@
 #!/bin/bash
-# add_container_snapshot.sh — give the ditto'd md0 container the sealed-snapshot +
+# add_snapshot.sh: give the ditto'd md0 container the sealed-snapshot +
 # System role that the iOS kernel's root-mount path requires.
 #
 # WHY: build_container.sh uses `ditto`, which copies FILES only — it does NOT
