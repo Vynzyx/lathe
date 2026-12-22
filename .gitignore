@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.img
+*.cdr
+*.log
+.DS_Store
